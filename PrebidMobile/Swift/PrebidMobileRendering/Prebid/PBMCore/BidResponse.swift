@@ -67,9 +67,10 @@ public class BidResponse: NSObject {
 
         if let seatbid = rawBidResponse.seatbid {
             for nextSeatBid in seatbid {
+                let seat = nextSeatBid.seat
                 guard let bids = nextSeatBid.bid else { continue }
                 for nextBid in bids {
-                    let bid = Bid(bid: nextBid)
+                    let bid = Bid(bid: nextBid, bidder: seat)
                     allBids.append(bid)
                     
                     if winningBid == nil && bid.price > 0 && bid.isWinning {
