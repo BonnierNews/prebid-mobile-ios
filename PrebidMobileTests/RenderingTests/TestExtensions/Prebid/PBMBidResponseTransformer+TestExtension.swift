@@ -65,6 +65,41 @@ extension PBMBidResponseTransformer {
         return buildResponse("{\"id\":\"B4A2D3F4-41B6-4D37-B68B-EE8893E85C31\",\"seatbid\":[\(winningBidFragment)],\"cur\":\"USD\",\"ext\":{\"responsetimemillis\":{\"openx\":62},\"prebid\":{\"passthrough\":[{\"type\":\"prebidmobilesdk\", \"sdkconfiguration\":{\"cftbanner\":\(ctfBanner),\"cftprerender\":\(ctfPreRender)}}]}}}")
     }
     
+    static func makeResponseWithBidderAndDeal(
+        bidder: String = "test-bidder",
+        dealId: String? = nil,
+        bidPrice: Float = 0.5
+    ) -> PrebidServerResponse {
+        let dealFragment = dealId != nil ? ",\"dealid\":\"\(dealId!)\"" : ""
+        let winningBidFragment = """
+        {
+            "seat": "\(bidder)",
+            "bid": [{
+                "id": "test-bid-id-1",
+                "impid": "test-imp-id",
+                "price": \(bidPrice),
+                "adm": "<html><div>Test Ad</div></html>",
+                "adid": "test-ad-id",
+                "crid": "test-creative-id",
+                "w": 320,
+                "h": 50\(dealFragment),
+                "ext": {
+                    "prebid": {
+                        "targeting": {
+                            "hb_pb": "\(String(format: "%.2f", bidPrice))",
+                            "hb_bidder": "\(bidder)"
+                        }
+                    }
+                }
+            }]
+        }
+        """
+        
+        return buildResponse(
+            "{\"id\":\"test-response\",\"seatbid\":[\(winningBidFragment)],\"cur\":\"USD\"}"
+        )
+    }
+    
     // MARK: - Private Helpers
     
     static func buildResponse(_ body: String) -> PrebidServerResponse {

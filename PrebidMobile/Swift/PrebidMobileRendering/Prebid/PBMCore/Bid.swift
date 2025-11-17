@@ -25,6 +25,50 @@ public class Bid: NSObject {
     
     public static let KEY_RENDERER_VERSION = "rendererVersion";
     
+    /// The bidder/seat that submitted this bid.
+    ///
+    /// This property contains the buyer seat identifier from the ORTB bid response
+    /// (extracted from `seatbid.seat`). The seat ID typically represents the bidder
+    /// or SSP that submitted the winning bid.
+    ///
+    /// ## Use Cases
+    /// - Analytics and reporting
+    /// - Bidder-specific business logic
+    ///
+    /// ## Example
+    /// ```swift
+    /// if let bidder = bid.bidder {
+    ///     print("Bid received from: \(bidder)")
+    /// }
+    /// ```
+    ///
+    /// - Returns: The bidder seat identifier, or `nil` if not available
+    @objc public var bidder: String? {
+        bidderName
+    }
+    
+    /// The deal ID if this bid is associated with a private marketplace deal.
+    ///
+    /// This property contains the deal identifier from the ORTB bid response
+    /// (extracted from `bid.dealid`). When present, it indicates the bid is part
+    /// of a programmatic guaranteed or preferred deal.
+    ///
+    /// ## Use Cases
+    /// - Identify premium or guaranteed deals
+    /// - Analytics and deal performance tracking
+    ///
+    /// ## Example
+    /// ```swift
+    /// if let dealId = bid.dealId {
+    ///     print("Deal ID: \(dealId)")
+    /// }
+    /// ```
+    ///
+    /// - Returns: The deal identifier, or `nil` if this is an open auction bid
+    @objc public var dealId: String? {
+        bid.dealid
+    }
+    
     /// Bid price expressed as CPM although the actual transaction is for a unit impression only.
     /// Note that while the type indicates float, integer math is highly recommended
     /// when handling currencies (e.g., BigDecimal in Java).
@@ -133,9 +177,11 @@ public class Bid: NSObject {
     }
     
     var bid: ORTBBid<ORTBBidExt>
+    private var bidderName: String?
 
-    init(bid: ORTBBid<ORTBBidExt>) {
+    init(bid: ORTBBid<ORTBBidExt>, bidder: String? = nil) {
         self.bid = bid
+        self.bidderName = bidder
         let macrosHelper = ORTBMacrosHelper(bidPrice: bid.price ?? 0.0)
         adm = macrosHelper.replaceMacros(in: bid.adm)
         nurl = macrosHelper.replaceMacros(in: bid.nurl)

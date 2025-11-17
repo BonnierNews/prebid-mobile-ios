@@ -144,4 +144,162 @@ class PBMBidResponseTransformerTest: XCTestCase {
         checkReplacements(keyPath: \.adm, src: admSrc)
         checkReplacements(keyPath: \.nurl, src: nurlSrc)
     }
+    
+    func testBidderPropertyPropagation() {
+        // Given - Create response with bidder information
+        let responseBody = """
+        {
+            "id": "test-response-id",
+            "seatbid": [
+                {
+                    "seat": "rubicon",
+                    "bid": [{
+                        "id": "bid-1",
+                        "impid": "imp-1",
+                        "price": 1.5,
+                        "adm": "<html>ad1</html>",
+                        "dealid": "deal-123",
+                        "ext": {
+                            "prebid": {
+                                "targeting": {
+                                    "hb_pb": "1.50",
+                                    "hb_bidder": "rubicon"
+                                }
+                            }
+                        }
+                    }]
+                },
+                {
+                    "seat": "appnexus",
+                    "bid": [{
+                        "id": "bid-2",
+                        "impid": "imp-2",
+                        "price": 2.0,
+                        "adm": "<html>ad2</html>",
+                        "ext": {
+                            "prebid": {
+                                "targeting": {
+                                    "hb_pb": "2.00",
+                                    "hb_bidder": "appnexus"
+                                }
+                            }
+                        }
+                    }]
+                }
+            ]
+        }
+        """
+        
+        guard let responseData = responseBody.data(using: .utf8),
+              let jsonDict = try? JSONSerialization.jsonObject(with: responseData) as? [String: Any] else {
+            XCTFail("Failed to create test data")
+            return
+        }
+        
+        // When
+        let bidResponse = BidResponse(jsonDictionary: jsonDict)
+        
+        // Then
+        XCTAssertNotNil(bidResponse.allBids)
+        XCTAssertEqual(bidResponse.allBids?.count, 2)
+        
+        // Verify first bid (rubicon)
+        let rubiconBid = bidResponse.allBids?.first { $0.bid.bidID == "bid-1" }
+        XCTAssertNotNil(rubiconBid)
+        XCTAssertEqual(rubiconBid?.bidder, "rubicon")
+        XCTAssertEqual(rubiconBid?.dealId, "deal-123")
+        
+        // Verify second bid (appnexus)
+        let appnexusBid = bidResponse.allBids?.first { $0.bid.bidID == "bid-2" }
+        XCTAssertNotNil(appnexusBid)
+        XCTAssertEqual(appnexusBid?.bidder, "appnexus")
+        XCTAssertNil(appnexusBid?.dealId)
+    }
+    
+    func testBidderPropertyWithNilSeat() {
+        // Given - Create response without seat information
+        let responseBody = """
+        {
+            "id": "test-response-id",
+            "seatbid": [
+                {
+                    "bid": [{
+                        "id": "bid-1",
+                        "impid": "imp-1",
+                        "price": 1.0,
+                        "adm": "<html>ad</html>",
+                        "ext": {
+                            "prebid": {
+                                "targeting": {
+                                    "hb_pb": "1.00",
+                                    "hb_bidder": "unknown"
+                                }
+                            }
+                        }
+                    }]
+                }
+            ]
+        }
+        """
+        
+        guard let responseData = responseBody.data(using: .utf8),
+              let jsonDict = try? JSONSerialization.jsonObject(with: responseData) as? [String: Any] else {
+            XCTFail("Failed to create test data")
+            return
+        }
+        
+        // When
+        let bidResponse = BidResponse(jsonDictionary: jsonDict)
+        
+        // Then
+        XCTAssertNotNil(bidResponse.allBids)
+        XCTAssertEqual(bidResponse.allBids?.count, 1)
+        
+        let bid = bidResponse.allBids?.first
+        XCTAssertNotNil(bid)
+        XCTAssertNil(bid?.bidder)
+    }
+    
+    func testDealIdProperty() {
+        // Given
+        let responseBody = """
+        {
+            "id": "test-response-id",
+            "seatbid": [
+                {
+                    "seat": "test-bidder",
+                    "bid": [{
+                        "id": "bid-with-deal",
+                        "impid": "imp-1",
+                        "price": 3.0,
+                        "adm": "<html>ad</html>",
+                        "dealid": "premium-deal-456",
+                        "ext": {
+                            "prebid": {
+                                "targeting": {
+                                    "hb_pb": "3.00",
+                                    "hb_bidder": "test-bidder"
+                                }
+                            }
+                        }
+                    }]
+                }
+            ]
+        }
+        """
+        
+        guard let responseData = responseBody.data(using: .utf8),
+              let jsonDict = try? JSONSerialization.jsonObject(with: responseData) as? [String: Any] else {
+            XCTFail("Failed to create test data")
+            return
+        }
+        
+        // When
+        let bidResponse = BidResponse(jsonDictionary: jsonDict)
+        
+        // Then
+        let bid = bidResponse.allBids?.first
+        XCTAssertNotNil(bid)
+        XCTAssertEqual(bid?.dealId, "premium-deal-456")
+    }
 }
